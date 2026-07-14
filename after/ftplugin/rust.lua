@@ -1,0 +1,40 @@
+local bufnr = vim.api.nvim_get_current_buf()
+vim.keymap.set(
+  "n", -- mode
+  "<leader>a",
+  function()
+    vim.cmd.RustLsp('codeAction') -- supports rust-analyzer's grouping
+    -- or vim.lsp.buf.codeAction() if you don't want grouping.
+  end,
+  { silent = true, buffer = bufnr }
+)
+vim.keymap.set(
+  "n",
+  "<C-.>",  -- rustaceanvim's hover actions
+  function()
+    vim.cmd.RustLsp({'hover', 'actions'})
+  end,
+  { silent = true, buffer = bufnr }
+)
+vim.keymap.set(
+  'n',
+  '<C-a>',
+  '<Plug>RustHoverAction'
+)
+
+vim.keymap.set(
+  "n",
+  "<C-/>",  -- 
+  function()
+    vim.cmd.RustLsp({'explainError', 'cycle'}) 
+  end,
+  { silent = true, buffer = bufnr }
+)
+
+vim.keymap.set(
+  'n',
+  '<leader>c',
+  function()
+    vim.cmd.RustLsp('openCargo')
+  end
+)
