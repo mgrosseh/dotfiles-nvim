@@ -19,8 +19,8 @@ vim.g.maplocalleader = ' '
 
 
 vim.o.number = true -- show line numbers
-vim.o.shiftwidth = 4 -- columns that make up on level of (auto)indentation
-vim.o.tabstop = 4 -- how many columns used to display tab character
+vim.o.shiftwidth = 2 -- columns that make up on level of (auto)indentation
+vim.o.tabstop = 2 -- how many columns used to display tab character
 vim.o.expandtab = true -- auto expand tab to spaces
 
 vim.lsp.inlay_hint.enable(true)
@@ -62,15 +62,6 @@ vim.diagnostic.config {
     end,
   },
 }
-
--- Keybinds to make split navigation easier.
---  Use CTRL+<hjkl> to switch between windows
---
---  See `:help wincmd` for a list of all window commands
-vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Move focus to the left window' })
-vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right window' })
-vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
-vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
 
 -- ============================================================
 -- SECTION 3: PLUGIN MANAGER INTRO
@@ -222,8 +213,8 @@ require('gitsigns').setup {
     map('n', '<leader>hd', gitsigns.diffthis, { desc = 'git [d]iff against index' })
     map('n', '<leader>hD', function() gitsigns.diffthis '@' end, { desc = 'git [D]iff against last commit' })
     -- Toggles
-    map('n', '<leader>tb', gitsigns.toggle_current_line_blame, { desc = 'git show [b]lame line' })
-    map('n', '<leader>tD', gitsigns.preview_hunk_inline, { desc = 'git show [D]eleted' })
+    map('n', '<leader>Tb', gitsigns.toggle_current_line_blame, { desc = 'git show [b]lame line' })
+    map('n', '<leader>TD', gitsigns.preview_hunk_inline, { desc = 'git show [D]eleted' })
   end,
 }
 
@@ -236,7 +227,9 @@ require('which-key').setup {
   -- Document existing key chains
   spec = {
     { '<leader>s', group = '[S]earch', mode = { 'n', 'v' } },
-    { '<leader>t', group = '[T]oggle' },
+    { '<leader>T', group = '[T]oggle' },
+    { '<leader>t', group = '[T]abs' },
+    { '<leader>b', group = 'De[B]ug' },
     { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
     { '<leader>g', group = 'Git', mode = { 'n' } },
     { 'gr', group = 'LSP Actions', mode = { 'n' } },
@@ -517,7 +510,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
     --
     -- This may be unwanted, since they displace some of your code
     if client and client:supports_method('textDocument/inlayHint', event.buf) then
-      map('<leader>th', function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf }) end, '[T]oggle Inlay [H]ints')
+      map('<leader>Th', function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf }) end, '[T]oggle Inlay [H]ints')
     end
   end,
 })
@@ -844,13 +837,17 @@ vim.pack.add {
 
 -- Basic debugging keymaps, feel free to change to your liking!
 vim.keymap.set('n', '<F5>', function() require('dap').continue() end, { desc = 'Debug: Start/Continue' })
+vim.keymap.set('n', '<leader>bc', function() require('dap').continue() end, { desc = 'Debug: Start/Continue' })
 vim.keymap.set('n', '<F1>', function() require('dap').step_into() end, { desc = 'Debug: Step Into' })
+vim.keymap.set('n', '<leader>bi', function() require('dap').step_into() end, { desc = 'Debug: Step Into' })
 vim.keymap.set('n', '<F2>', function() require('dap').step_over() end, { desc = 'Debug: Step Over' })
-vim.keymap.set('n', '<F3>', function() require('dap').step_out() end, { desc = 'Debug: Step Out' })
-vim.keymap.set('n', '<leader>b', function() require('dap').toggle_breakpoint() end, { desc = 'Debug: Toggle Breakpoint' })
-vim.keymap.set('n', '<leader>B', function() require('dap').set_breakpoint(vim.fn.input 'Breakpoint condition: ') end, { desc = 'Debug: Set Breakpoint' })
+vim.keymap.set('n', '<leader>bn', function() require('dap').step_over() end, { desc = 'Debug: Step Over' })
+vim.keymap.set('n', '<leader>bo', function() require('dap').step_out() end, { desc = 'Debug: Step Out' })
+vim.keymap.set('n', '<leader>bt', function() require('dap').toggle_breakpoint() end, { desc = 'Debug: Toggle Breakpoint' })
+vim.keymap.set('n', '<leader>bs', function() require('dap').set_breakpoint(vim.fn.input 'Breakpoint condition: ') end, { desc = 'Debug: Set Breakpoint' })
 -- Toggle to see last session result. Without this, you can't see session output in case of unhandled exception.
 vim.keymap.set('n', '<F7>', function() require('dapui').toggle() end, { desc = 'Debug: See last session result.' })
+vim.keymap.set('n', '<leader>bl', function() require('dapui').toggle() end, { desc = 'Debug: See last session result.' })
 
 local dap = require 'dap'
 local dapui = require 'dapui'
@@ -1000,7 +997,7 @@ vim.pack.add { gh 'NeogitOrg/neogit' }
 require('neogit').setup ({
   -- see github for config
 })
-vim.keymap.set("n", "<leader>gg", "<cmd>Neogit<cr>", { desc = "Open Neogit UI" })
+vim.keymap.set("n", "<leader>gg", function() require('neogit').open({ kind = "split" }) end, { desc = "Open Neogit UI" })
 
 
 -- ============================================================
@@ -1060,9 +1057,7 @@ vim.pack.add {{
 vim.pack.add { 'https://github.com/windwp/nvim-autopairs' }
 require('nvim-autopairs').setup {}
 
-vim.pack.add({
-  gh "catgoose/nvim-colorizer.lua"
-})
+vim.pack.add { gh "catgoose/nvim-colorizer.lua" }
 require("colorizer").setup({
   options = {
     parsers = {
@@ -1077,6 +1072,101 @@ require("colorizer").setup({
     }
   }
 })
+
+-- nui diagnostics which allows code actions on diagnostics
+vim.pack.add { gh "lwcrafts/nui-diagnostic.nvim" } -- requires nui
+require('nui-diagnostic').setup({})
+vim.keymap.set('n', '<leader>.', function() require('nui-diagnostic').next() end, { desc = "open diagnostics with actions" })
+
+vim.pack.add { gh "Necrom4/calcium.nvim" }
+require('calcium').setup({
+    -- default configuration
+    notifications = true,                 -- notify result
+    default_mode = "append",              -- or `replace` the expression
+    scratchpad = {
+        border = "rounded",               -- floating window border style (:help 'winborder')
+        virtual_text = {
+            format = "= %s",              -- virtual text format
+            highlight_group = "Comment",  -- virtual text highlight group
+        },
+        result_variable = "ans"           -- name of the variable for the last computation result
+    },
+})
+vim.keymap.set({'n', 'v'}, '<leader>c', ":Calcium<CR>", { desc = "runs calcium on expression" })
+
+-- highlight words under the cursor across the file
+vim.pack.add { gh 'ya2s/nvim-cursorline' }
+require('nvim-cursorline').setup {
+  disable_filetypes = {},
+  disable_buftypes = {},
+  cursorline = {
+    enable = false,
+    timeout = 1000,
+    number = false,
+  },
+  cursorword = {
+    enable = true,
+    min_length = 3,
+    hl = { underline = true },
+  }
+}
+
+-- 3 plugins for displaying a navbar and navigating syntactical elements
+vim.pack.add { gh 'SmiteshP/nvim-navic' } -- base lib
+require('nvim-navic').setup {
+  lsp = { auto_attach = true },
+  highlight = false,
+  separator = " > ",
+  depth_limit = 0,
+  depth_limit_indicator = "..",
+  safe_output = true,
+  lazy_update_context = false,
+  click = false,
+  format_text = function(text)
+    return text
+  end,
+}
+vim.pack.add { gh 'hasansujon786/nvim-navbuddy' } -- :Navbuddy to open window to switch between different elements in file
+require('nvim-navbuddy').setup {
+  lsp = { auto_attach = true }
+}
+vim.pack.add { gh 'utilyre/barbecue.nvim' } -- shows winbar at the top with element stack
+require('barbecue').setup()
+vim.keymap.set("n", "<leader>Tw", function() require('barbecue.ui').toggle() end)
+
+
+
+-- ============================================================
+-- SECTION 14: Keybinds
+-- ============================================================
+-- vim.keymap.set("n", "<A-j>", ":m +1<CR>", { desc = "move line down" }) -- defined in mini.move plugin
+-- vim.keymap.set("n", "<A-k>", ":m -2<CR>", { desc = "move line up" }) -- defined in mini.move plugin
+vim.keymap.set("n", "<leader><lt>", "xhP", { desc = "move character to left" })
+vim.keymap.set("v", "<leader><lt>", "dhPv`[", { desc = "move selection to left" })
+vim.keymap.set("n", "<leader>>", "xp", { desc = "move character to right" })
+vim.keymap.set("v", "<leader>>", "dpv`[", { desc = "move selection to right" })
+
+vim.pack.add { gh 'nvim-mini/mini.move' }
+require('mini.move').setup()
+
+
+vim.keymap.set("n", "<leader>tn", ":tabnew<CR>", { desc = "Create a [N]ew tab" })
+vim.keymap.set("n", "<leader>ts", ":tabsplit<CR>", { desc = "Open current buffer in new tab" })
+vim.keymap.set("n", "<leader>tc", ":tabclose<CR>", { desc = "[C]loses the current tab" })
+vim.keymap.set("n", "<leader>tC", ":tabclose!<CR>", { desc = "[C]loses the current tab forcefully" })
+vim.keymap.set("n", "<leader>tl", ":tabnext +1<CR>", { desc = "Go to the next tab [l]" })
+vim.keymap.set("n", "<leader>th", ":tabnext -1<CR>", { desc = "Go to the prev tab [h]" })
+vim.keymap.set("n", "<leader>t$", ":tabnext $<CR>", { desc = "Go to the last tab [$]" })
+vim.keymap.set("n", "<leader>t0", ":1tabnext<CR>", { desc = "Go to the first tab [0]" })
+vim.keymap.set("n", "<leader>tt", ":tabnext #<CR>", { desc = "Go to the last active tab [t]" })
+
+-- Keybinds to make split navigation easier.
+vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Move focus to the left window' })
+vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right window' })
+vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
+vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
+
+
 -- ============================================================
 
 -- The line beneath this is called `modeline`. See `:help modeline`
