@@ -19,20 +19,37 @@ vim.g.maplocalleader = ' '
 
 
 vim.o.number = true -- show line numbers
-vim.o.shiftwidth = 2 -- columns that make up on level of (auto)indentation
-vim.o.tabstop = 2 -- how many columns used to display tab character
+vim.o.numberwidth = 3
+
+local indent
+vim.o.shiftwidth = indent -- columns that make up on level of (auto)indentation
+vim.o.tabstop = indent -- how many columns used to display tab character
+vim.o.softtabstop = indent
 vim.o.expandtab = true -- auto expand tab to spaces
 
-vim.lsp.inlay_hint.enable(true)
+vim.lsp.inlay_hint.enable(true) -- enable inlay hints (after line) by default
 vim.o.list = true
-vim.opt.listchars = { tab = '» ', trail = '·', nbsp = '␣' }
+vim.opt.listchars = {
+  tab = '» ',
+  trail = '·',
+  nbsp = '␣',
+  extends = '›',
+  precedes = '‹',
+  --eol = "¬",
+}
 
 vim.o.cursorline = true -- highlights line cursor is in
 vim.o.scrolloff = 3 -- number of lines to show below / above cursor
+vim.o.sidescrolloff = 5 -- number of lines to show below / above cursor
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>') -- clear highlights on search when pressing ESC in normal mode
 
 vim.opt.breakindent = true -- Enable break indent i.e. wrapped lines will share indent of line
 vim.opt.termguicolors = true -- 24-bit color
+
+vim.o.undofile = true
+vim.o.undolevels = 1500
+
+vim.o.cmdheight = 1 -- could set this to 0 for more space
 
 -- Using Ripgrep instead grep
 vim.opt.grepprg = 'rg --vimgrep'
@@ -1035,7 +1052,15 @@ vim.pack.add { gh 'lukas-reineke/indent-blankline.nvim' }
 require("ibl").setup()
 
 -- (un)comment lines
-vim.pack.add { gh 'tpope/vim-commentary' }
+-- vim.pack.add { gh 'tpope/vim-commentary' }
+vim.pack.add { gh 'numToStr/Comment.nvim' }
+require('Comment').setup {
+-- keybinds (gc & gb visual; gcc & gbc normal)
+-- gc(c) for comment
+-- gb(c) for block comment
+}
+vim.keymap.set('n', '<C-/>', '<Plug>(comment_toggle_linewise_current)', { desc = "(un)comment current line" })
+vim.keymap.set('v', '<C-/>', '<Plug>(comment_toggle_linewise_visual)', { desc = "(un)comment selected line" })
 
 -- readline behavior in insert mode
 vim.pack.add { gh 'tpope/vim-rsi' }
