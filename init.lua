@@ -1,20 +1,43 @@
-nnoremap <SPACE> <Nop>
-let mapleader = " "
+-- A lot of the config below is taken and adapted from https://github.com/nvim-lua/kickstart.nvim/blob/master/init.lua
 
-set winborder=rounded
+vim.cmd([[
+  nnoremap <SPACE> <Nop>
+" from rust plugin page (https://github.com/rust-lang/rust.vim): "this plugin requires either the plugin manager or the .vimrc to have:"
+  syntax enable
+  filetype plugin indent on
+" end
 
-" w!! will ask for sudo password to write when no perms
-cmap w!! exec 'w !sudo -A dd of=' . shellescape(expand('%'))
+  set winborder=rounded
+
+  " w!! will ask for sudo password to write when no perms
+  cmap w!! exec 'w !sudo -A dd of=' . shellescape(expand('%'))
+]])
 
 
-" A lot of the config below is taken and adapted from https://github.com/nvim-lua/kickstart.nvim/blob/master/init.lua
-lua << END
+vim.g.mapleader = ' '
+vim.g.maplocalleader = ' '
+
+
+vim.o.number = true -- show line numbers
+vim.o.shiftwidth = 4 -- columns that make up on level of (auto)indentation
+vim.o.tabstop = 4 -- how many columns used to display tab character
+vim.o.expandtab = true -- auto expand tab to spaces
+
 vim.lsp.inlay_hint.enable(true)
 vim.o.list = true
 vim.opt.listchars = { tab = '» ', trail = '·', nbsp = '␣' }
-vim.o.cursorline = true
+
+vim.o.cursorline = true -- highlights line cursor is in
 vim.o.scrolloff = 3 -- number of lines to show below / above cursor
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>') -- clear highlights on search when pressing ESC in normal mode
+
+vim.opt.breakindent = true -- Enable break indent i.e. wrapped lines will share indent of line
+vim.opt.termguicolors = true -- 24-bit color
+
+-- Using Ripgrep instead grep
+vim.opt.grepprg = 'rg --vimgrep'
+vim.opt.grepformat = '%f:%l:%c:%m'
+
 
 -- Diagnostic Config & Keymaps
 --  See `:help vim.diagnostic.Opts`
@@ -140,6 +163,70 @@ local function gh(repo) return 'https://github.com/' .. repo end
 vim.pack.add { gh 'NMAC427/guess-indent.nvim' }
 require('guess-indent').setup {}
 
+
+-- Here is a more advanced configuration example that passes options to `gitsigns.nvim`
+--
+-- See `:help gitsigns` to understand what each configuration key does.
+-- Adds git related signs to the gutter, as well as utilities for managing changes
+vim.pack.add { gh 'lewis6991/gitsigns.nvim' }
+require('gitsigns').setup {
+  signs = {
+    add = { text = '┃' },
+    change = { text = '┃' },
+    delete = { text = '┃' },
+    topdelete = { text = '┃' },
+    changedelete = { text = '┃' },
+  },
+  on_attach = function(bufnr)
+    local gitsigns = require 'gitsigns'
+
+    local function map(mode, l, r, opts)
+      opts = opts or {}
+      opts.buffer = bufnr
+      vim.keymap.set(mode, l, r, opts)
+    end
+
+    -- Navigation
+    map('n', ']c', function()
+      if vim.wo.diff then
+        vim.cmd.normal { ']c', bang = true }
+      else
+        gitsigns.nav_hunk 'next'
+      end
+    end, { desc = 'Jump to next git [c]hange' })
+
+    map('n', '[c', function()
+      if vim.wo.diff then
+        vim.cmd.normal { '[c', bang = true }
+      else
+        gitsigns.nav_hunk 'prev'
+      end
+    end, { desc = 'Jump to previous git [c]hange' })
+
+    -- Actions
+    -- visual mode
+    map('v', '<leader>hs', function()
+      gitsigns.stage_hunk { vim.fn.line '.', vim.fn.line 'v' }
+    end, { desc = 'stage git hunk' })
+    map('v', '<leader>hr', function()
+      gitsigns.reset_hunk { vim.fn.line '.', vim.fn.line 'v' }
+    end, { desc = 'reset git hunk' })
+    -- normal mode
+    map('n', '<leader>hs', gitsigns.stage_hunk, { desc = 'git [s]tage hunk' })
+    map('n', '<leader>hr', gitsigns.reset_hunk, { desc = 'git [r]eset hunk' })
+    map('n', '<leader>hS', gitsigns.stage_buffer, { desc = 'git [S]tage buffer' })
+    -- map('n', '<leader>hu', gitsigns.undo_stage_hunk, { desc = 'git [u]ndo stage hunk' })
+    map('n', '<leader>hR', gitsigns.reset_buffer, { desc = 'git [R]eset buffer' })
+    map('n', '<leader>hp', gitsigns.preview_hunk, { desc = 'git [p]review hunk' })
+    map('n', '<leader>hb', gitsigns.blame_line, { desc = 'git [b]lame line' })
+    map('n', '<leader>hd', gitsigns.diffthis, { desc = 'git [d]iff against index' })
+    map('n', '<leader>hD', function() gitsigns.diffthis '@' end, { desc = 'git [D]iff against last commit' })
+    -- Toggles
+    map('n', '<leader>tb', gitsigns.toggle_current_line_blame, { desc = 'git show [b]lame line' })
+    map('n', '<leader>tD', gitsigns.preview_hunk_inline, { desc = 'git show [D]eleted' })
+  end,
+}
+
 -- Useful plugin to show you pending keybinds.
 vim.pack.add { gh 'folke/which-key.nvim' }
 require('which-key').setup {
@@ -151,6 +238,7 @@ require('which-key').setup {
     { '<leader>s', group = '[S]earch', mode = { 'n', 'v' } },
     { '<leader>t', group = '[T]oggle' },
     { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
+    { '<leader>g', group = 'Git', mode = { 'n' } },
     { 'gr', group = 'LSP Actions', mode = { 'n' } },
   },
 }
@@ -900,8 +988,23 @@ vim.api.nvim_create_autocmd({ 'BufEnter', 'BufWritePost', 'InsertLeave' }, {
   end,
 })
 
+
 -- ============================================================
--- SECTION 12: Misc
+-- SECTION 12: Git
+-- ============================================================
+-- diffview
+vim.pack.add { gh 'sindrets/diffview.nvim' }
+vim.keymap.set('n', '<leader>d', ':DiffviewOpen<CR>', { desc = 'Open [D]iffview' })
+
+vim.pack.add { gh 'NeogitOrg/neogit' }
+require('neogit').setup ({
+  -- see github for config
+})
+vim.keymap.set("n", "<leader>gg", "<cmd>Neogit<cr>", { desc = "Open Neogit UI" })
+
+
+-- ============================================================
+-- SECTION 13: Misc
 -- ============================================================
 vim.pack.add { gh 'HiPhish/rainbow-delimiters.nvim' }
 
@@ -957,19 +1060,24 @@ vim.pack.add {{
 vim.pack.add { 'https://github.com/windwp/nvim-autopairs' }
 require('nvim-autopairs').setup {}
 
-END
+vim.pack.add({
+  gh "catgoose/nvim-colorizer.lua"
+})
+require("colorizer").setup({
+  options = {
+    parsers = {
+      names = {
+        enable = false
+      },
+      hex = {
+        rgb = false,
+        rrggbbaa = true
+      },
+      xterm = { enable = true },
+    }
+  }
+})
+-- ============================================================
 
-"- ============================================================
-
-" Plugin 'chrisbra/Colorizer'
-
-set ts=4 sw=4 expandtab " set tabs tabstops and shiftwidth to 4 and auto expand tab to spaces
-set number
-
-" from rust plugin page (https://github.com/rust-lang/rust.vim): "this plugin requires either the plugin manager or the .vimrc to have:"
-syntax enable
-filetype plugin indent on
-" end
-
-" The line beneath this is called `modeline`. See `:help modeline`
-" vim: ts=2 sts=2 sw=2 et
+-- The line beneath this is called `modeline`. See `:help modeline`
+-- vim: ts=2 sts=2 sw=2 et
