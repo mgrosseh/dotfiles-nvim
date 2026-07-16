@@ -27,6 +27,10 @@ vim.o.tabstop = indent -- how many columns used to display tab character
 vim.o.softtabstop = indent
 vim.o.expandtab = true -- auto expand tab to spaces
 
+vim.o.equalalways = false -- if true, on split, all windows are resized to share equal space
+vim.o.splitbelow = true -- prefer putting windows below current window
+vim.o.splitright = true -- prefer putting windows right of current window
+
 vim.lsp.inlay_hint.enable(true) -- enable inlay hints (after line) by default
 vim.o.list = true
 vim.opt.listchars = {
@@ -37,6 +41,8 @@ vim.opt.listchars = {
   precedes = '‹',
   --eol = "¬",
 }
+
+vim.wo.signcolumn = "yes" -- removes jitter when diagnostics change
 
 vim.o.cursorline = true -- highlights line cursor is in
 vim.o.scrolloff = 3 -- number of lines to show below / above cursor
@@ -246,12 +252,26 @@ require('which-key').setup {
     { '<leader>s', group = '[S]earch', mode = { 'n', 'v' } },
     { '<leader>T', group = '[T]oggle' },
     { '<leader>t', group = '[T]abs' },
+    { '<leader>c', group = '[C]ode' },
     { '<leader>b', group = 'De[B]ug' },
     { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
     { '<leader>g', group = 'Git', mode = { 'n' } },
     { 'gr', group = 'LSP Actions', mode = { 'n' } },
   },
+  plugins = {
+    presets = {
+      operators = false, -- dont show help for d, y ...
+    }
+  },
+  preset = "modern", -- modern only affects win (2026-07-16)
+  win = {
+    padding = { 0, 0 }, -- don't need padding with border
+    border = "rounded",
+    width = math.huge, -- fill width
+    height = { min = 4, max = 25 },
+  },
 }
+vim.keymap.set("n", "<leader>?", function() require('which-key').show({ global = false }) end, { desc = "Buffer Local Keymaps (which-key)"})
 
 vim.pack.add { gh 'nvim-lualine/lualine.nvim' }
 vim.pack.add { gh 'Mofiqul/dracula.nvim' }
@@ -696,6 +716,8 @@ require('blink.cmp').setup {
     -- See `:help blink-cmp-config-keymap` for defining your own keymap
     preset = 'default',
 
+    ['<CR>'] = { 'accept', 'fallback' }
+
     -- For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
     --    https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
   },
@@ -1078,6 +1100,29 @@ vim.pack.add {{
   version = vim.version.range('^9')
 }}
 
+vim.g.rustaceanvim = {
+  -- Plugin configuration
+  tools = {
+  },
+  -- LSP configuration
+  server = {
+    on_attach = function(client, bufnr)
+        -- you can also put keymaps in here
+    end,
+    default_settings = {
+      -- rust-analyzer language server configuration
+      ['rust-analyzer'] = {
+        checkOnSave = {
+          command = "clippy",
+        },
+      },
+    },
+  },
+  -- DAP configuration
+  dap = {
+  },
+}
+
 -- autopairs
 vim.pack.add { 'https://github.com/windwp/nvim-autopairs' }
 require('nvim-autopairs').setup {}
@@ -1117,7 +1162,7 @@ require('calcium').setup({
         result_variable = "ans"           -- name of the variable for the last computation result
     },
 })
-vim.keymap.set({'n', 'v'}, '<leader>c', ":Calcium<CR>", { desc = "runs calcium on expression" })
+vim.keymap.set({'n', 'v'}, '<leader>c=', ":Calcium<CR>", { desc = "runs calcium on expression" })
 
 -- highlight words under the cursor across the file
 vim.pack.add { gh 'ya2s/nvim-cursorline' }
@@ -1157,12 +1202,107 @@ require('nvim-navbuddy').setup {
 }
 vim.pack.add { gh 'utilyre/barbecue.nvim' } -- shows winbar at the top with element stack
 require('barbecue').setup()
-vim.keymap.set("n", "<leader>Tw", function() require('barbecue.ui').toggle() end)
+vim.keymap.set("n", "<leader>Tw", function() require('barbecue.ui').toggle() end, { desc = "Toggle Barbecue [w]inbar" })
+
+
+-- displaying open buffers as a (separate tab line)
+vim.pack.add { gh 'tomiis4/BufferTabs.nvim' }
+require('buffertabs').setup {
+
+}
+vim.keymap.set("n", "<leader>TB", function() require('buffertabs').toggle() end, { desc = "Toggle [B]uffertabs" })
+
+
+-- reloading init.lua file
+function _G.ReloadConfig()
+  for name,_ in pairs(package.loaded) do
+    if name:match('^user') and not name:match('nvim-tree') then
+      package.loaded[name] = nil
+    end
+  end
+
+  dofile(vim.env.MYVIMRC)
+
+  -- Reload after/ directory
+  local glob = vim.fn.stdpath('config') .. '/after/**/*.lua'
+  local after_lua_filepaths = vim.fn.glob(glob, true, true)
+
+  for _, filepath in ipairs(after_lua_filepaths) do
+      dofile(filepath)
+  end
+
+  vim.notify("Nvim configuration reloaded!", vim.log.levels.INFO)
+end
+vim.keymap.set("n", "<leader>R", function() _G.ReloadConfig() end, { desc = "[R]eload config" })
+
+-- ============================================================
+-- SECTION 14: Multicursors
+-- ============================================================
+
+vim.pack.add { gh 'jake-stewart/multicursor.nvim' }
+require('multicursor-nvim').setup()
+
+do -- curstomize how cursors look
+  local hl = vim.api.nvim_set_hl
+  hl(0, "MultiCursorCursor", { reverse = true })
+  hl(0, "MultiCursorVisual", { link = "Visual" })
+  hl(0, "MultiCursorSign", { link = "SignColumn"})
+  hl(0, "MultiCursorMatchPreview", { link = "Search" })
+  hl(0, "MultiCursorDisabledCursor", { reverse = true })
+  hl(0, "MultiCursorDisabledVisual", { link = "Visual" })
+  hl(0, "MultiCursorDisabledSign", { link = "SignColumn"})
+end
+
+require('which-key').add({ '<leader>m', group = '[M]ulticursor' })
+
+vim.keymap.set('n', '<c-leftmouse>', require('multicursor-nvim').handleMouse, { desc = 'create multicursor on mouse' })
+vim.keymap.set('n', '<c-leftdrag>', require('multicursor-nvim').handleMouseDrag, { desc = 'multicursor: mouse drag' })
+vim.keymap.set('n', '<c-leftrelease>', require('multicursor-nvim').handleMouseRelease, { desc = 'create multicursor on mouse' })
+
+vim.keymap.set({'n', 'x'}, '<leader>mk', function() require('multicursor-nvim').lineAddCursor(-1) end, { desc = 'create cursor above' })
+vim.keymap.set({'n', 'x'}, '<leader>mK', function() require('multicursor-nvim').lineSkipCursor(-1) end, { desc = 'cursor create: skip line above' })
+vim.keymap.set({'n', 'x'}, '<leader>mj', function() require('multicursor-nvim').lineAddCursor(1) end, { desc = 'create cursor below' })
+vim.keymap.set({'n', 'x'}, '<leader>mJ', function() require('multicursor-nvim').lineSkipCursor(1) end, { desc = 'cursor create: skip line below' })
+vim.keymap.set({'n', 'x'}, '<leader>m~', require('multicursor-nvim').toggleCursor, { desc = 'cursor create: skip line below' })
+vim.keymap.set({'n', 'x'}, '<leader>ma', require('multicursor-nvim').alignCursors, { desc = 'align cursor columns' })
+vim.keymap.set('x', '<leader>mt', function() require('multicursor-nvim').transposeCursors(1) end, { desc = 'rotate text in visual selections forwards' })
+vim.keymap.set('x', '<leader>mt', function() require('multicursor-nvim').transposeCursors(-1) end, { desc = 'rotate text in visual selections backwards' })
+vim.keymap.set('x', '<leader>mM', require('multicursor-nvim').matchCursors, { desc = 'match new cursors by regex' })
+
+require('which-key').add({ '<leader>m/', group = 'Search' })
+
+vim.keymap.set('n', '<leader>m/n', function() require('multicursor-nvim').searchAddCursor(1) end, { desc = 'add cursor and jump to next search result' })
+vim.keymap.set('n', '<leader>m/s', function() require('multicursor-nvim').searchSkipCursor(1) end, { desc = 'add cursor and jump to next search result' })
+vim.keymap.set('n', '<leader>m/N', function() require('multicursor-nvim').searchAddCursor(-1) end, { desc = 'jump to prev search result without adding cursor' })
+vim.keymap.set('n', '<leader>m/S', function() require('multicursor-nvim').searchSkipCursor(-1) end, { desc = 'jump to prev search result without adding cursor' })
+vim.keymap.set('n', '<leader>m/A', require('multicursor-nvim').searchAllAddCursors, { desc = 'jump to prev search result without adding cursor' })
+
+-- shorthand for creating cursor with incremental selection
+vim.keymap.set('n', '<leader>n', '*#:lua require("multicursor-nvim").searchAddCursor(1)<CR>', { desc = 'incrementally add more cursors (at symbol under current cursor)' })
+
+-- use keymap layer only in cursor mode
+require('multicursor-nvim').addKeymapLayer(function(layerSet)
+  -- Select a different cursor as the main one.
+  layerSet({"n", "x"}, "<C-n>", require('multicursor-nvim').prevCursor)
+  layerSet({"n", "x"}, "<C-p>", require('multicursor-nvim').nextCursor)
+
+  -- Delete the main cursor.
+  layerSet({"n", "x"}, "<leader>mx", require('multicursor-nvim').deleteCursor)
+
+  -- Enable and clear cursors using escape.
+  layerSet("n", "<esc>", function()
+          if not require('multicursor-nvim').cursorsEnabled() then
+                  require('multicursor-nvim').enableCursors()
+          else
+                  require('multicursor-nvim').clearCursors()
+          end
+  end)
+end)
 
 
 
 -- ============================================================
--- SECTION 14: Keybinds
+-- SECTION 15: Keybinds
 -- ============================================================
 -- vim.keymap.set("n", "<A-j>", ":m +1<CR>", { desc = "move line down" }) -- defined in mini.move plugin
 -- vim.keymap.set("n", "<A-k>", ":m -2<CR>", { desc = "move line up" }) -- defined in mini.move plugin
@@ -1171,9 +1311,9 @@ vim.keymap.set("v", "<leader><lt>", "dhPv`[", { desc = "move selection to left" 
 vim.keymap.set("n", "<leader>>", "xp", { desc = "move character to right" })
 vim.keymap.set("v", "<leader>>", "dpv`[", { desc = "move selection to right" })
 
+-- make A-{hjkl} move lines/selection left/down/up/right
 vim.pack.add { gh 'nvim-mini/mini.move' }
 require('mini.move').setup()
-
 
 vim.keymap.set("n", "<leader>tn", ":tabnew<CR>", { desc = "Create a [N]ew tab" })
 vim.keymap.set("n", "<leader>ts", ":tabsplit<CR>", { desc = "Open current buffer in new tab" })
@@ -1185,11 +1325,17 @@ vim.keymap.set("n", "<leader>t$", ":tabnext $<CR>", { desc = "Go to the last tab
 vim.keymap.set("n", "<leader>t0", ":1tabnext<CR>", { desc = "Go to the first tab [0]" })
 vim.keymap.set("n", "<leader>tt", ":tabnext #<CR>", { desc = "Go to the last active tab [t]" })
 
+
+vim.keymap.set("n", "<leader><C-h>", ":bprev<CR>", { desc = "Go to previous buffer" })
+vim.keymap.set("n", "<leader><C-l>", ":bnext<CR>", { desc = "Go to next buffer" })
+
 -- Keybinds to make split navigation easier.
 vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Move focus to the left window' })
 vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right window' })
 vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
 vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
+
+vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, { desc = "Open code action dialog" })
 
 
 -- ============================================================

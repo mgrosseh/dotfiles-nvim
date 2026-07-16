@@ -1,5 +1,9 @@
 {
   "plugins": {
+    "BufferTabs.nvim": {
+      "rev": "4b0872392a3d7430237c69b24a49b123aac88f5b",
+      "src": "https://github.com/tomiis4/BufferTabs.nvim"
+    },
     "Comment.nvim": {
       "rev": "e30b7f2008e52442154b66f7c519bfd2f1e32acb",
       "src": "https://github.com/numToStr/Comment.nvim"
@@ -81,6 +85,10 @@
     "mini.nvim": {
       "rev": "05a80b0340a92136a93ab04346cf97de3f165948",
       "src": "https://github.com/nvim-mini/mini.nvim"
+    },
+    "multicursor.nvim": {
+      "rev": "704b99f10a72cc05d370cfeb294ff83412a8ab55",
+      "src": "https://github.com/jake-stewart/multicursor.nvim"
     },
     "neo-tree.nvim": {
       "rev": "83e7a2982fd12b9c3d35bc39dd5877cd91a02a61",
@@ -180,6 +188,10 @@
     "todo-comments.nvim": {
       "rev": "31e3c38ce9b29781e4422fc0322eb0a21f4e8668",
       "src": "https://github.com/folke/todo-comments.nvim"
+    },
+    "tree_climber_rust.nvim": {
+      "rev": "002358ab6f0b4696b75905804ea7f1dca34a7ccd",
+      "src": "https://github.com/adaszko/tree_climber_rust.nvim"
     },
     "vim-commentary": {
       "rev": "64a654ef4a20db1727938338310209b6a63f60c9",
